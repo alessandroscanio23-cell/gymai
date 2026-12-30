@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b6ff00">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymAI Coach — Dieta & Ranking</title>
+  <style>
+    :root {
+      --bg: #0c0f12;
+      --card: #151a20;
+      --card-2: #1c232b;
+      --text: #f3f6f8;
+      --muted: #9aa6b2;
+      --accent: #7CFF00;
+      --border: #27303a;
+      --bronze: #b87333;
+      --copper: #d97742;
+      --silver: #cbd5e1;
+      --gold: #facc15;
+      --plat: #67e8f9;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .app { max-width: 900px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .badge { background: rgba(124,255,0,.14); color: var(--accent); border: 1px solid rgba(124,255,0,.4); padding: 4px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    .tab.active { background: var(--accent); color: #091004; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .food-btn { width: 100%; text-align: left; background: var(--card-2); color: var(--text); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .food-btn.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, button.action { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 1rem; }
+    button.action { background: var(--accent); color: #091004; font-weight: 700; border: none; margin-top: 12px; cursor: pointer; }
+    .kpi { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+    .muted { color: var(--muted); font-size: .9rem; }
+    ul { margin: 6px 0 0 18px; padding: 0; }
+    li { margin-bottom: 4px; }
+    .rank-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: .82rem; color: #0b0d10; }
+    .rank-Bronzo { background: var(--bronze); }
+    .rank-Rame { background: var(--copper); }
+    .rank-Argento { background: var(--silver); }
+    .rank-Oro { background: var(--gold); }
+    .rank-Platino { background: var(--plat); }
+    .rank-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--border); padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>GymAI Coach</h1>
+        <div class="muted">Dieta con ricette e Ranking Miglioramenti</div>
+      </div>
+      <span class="badge" id="totalKcalBadge">Oggi: 0 kcal</span>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="dieta">Dieta & Cottura</button>
+      <button class="tab" data-tab="miglioramenti">Miglioramenti (Ranking)</button>
+    </div>
+
+    <section id="dieta" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h3>1. Scegli un alimento</h3>
+          <div id="foodList"></div>
+        </div>
+        <div class="card">
+          <h3>2. Grammi & Calorie</h3>
+          <label for="gramsInput">Quantità (grammi)</label>
+          <input id="gramsInput" type="number" min="1" value="100" />
+          <div style="margin-top:12px;">
+            <div class="kpi" id="calcKcal">0 kcal</div>
+            <div class="muted" id="calcMacros">P: 0g · C: 0g · G: 0g</div>
+          </div>
+          <button class="action" id="addMealBtn">Aggiungi al totale giornaliero</button>
+          <hr style="border-color:var(--border); margin:16px 0;" />
+          <h4>Ingredienti</h4>
+          <ul id="recipeIngredients"></ul>
+          <h4>Modo di cottura</h4>
+          <p class="muted" id="recipeCooking"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="miglioramenti" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Aggiorna record esercizio</h3>
+          <label for="exerciseSelect">Esercizio</label>
+          <select id="exerciseSelect">
+            <option value="Curl bicipiti con manubri">Curl bicipiti con manubri</option>
+            <option value="Panca piana">Panca piana</option>
+            <option value="Lat machine">Lat machine</option>
+            <option value="Squat">Squat</option>
+          </select>
+          <label for="weightInput">Peso sollevato (kg)</label>
+          <input id="weightInput" type="number" step="0.5" min="1" value="4" />
+          <div style="margin-top:10px;">Ranking stimato: <span class="rank-pill" id="previewRank">Bronzo</span></div>
+          <button class="action" id="saveRankBtn">Salva nel Ranking</button>
+          <p class="muted" style="margin-top:10px;">
+            Soglie curl manubri: &lt; 6 kg Bronzo · 6–9.5 kg Rame · 10–13.5 kg Argento · 14–17.5 kg Oro · 18+ kg Platino.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Classifica per esercizio</h3>
+          <div id="rankingList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FOODS = [
+      { id: "riso", name: "Riso basmati", kcal100: 130, p: 2.7, c: 28, g: 0.3,
+        ing: ["Riso basmati", "Acqua (rapporto 1:1.5)", "Sale fino", "1 cucchiaino olio EVO (opzionale)"],
+        cook: "Sciacqua il riso sotto acqua fredda finché non è limpida. Portalo a bollore con acqua e sale, copri con coperchio e cuoci a fiamma bassa per 10-12 minuti fino ad assorbimento. Lascia riposare 5 minuti e sgrana con una forchetta." },
+      { id: "pollo", name: "Petto di pollo", kcal100: 165, p: 31, c: 0, g: 3.6,
+        ing: ["Petto di pollo", "Limone o spezie", "Sale, pepe, rosmarino", "Spray o 1 cucchiaino olio"],
+        cook: "Tampona la carne e condiscila. Scalda bene una padella antiaderente o piastra: cuoci 4-6 minuti per lato a fuoco medio-alto finché l'interno è bianco e succoso senza seccarsi." },
+      { id: "uova", name: "Uova intere", kcal100: 143, p: 12.6, c: 0.7, g: 9.5,
+        ing: ["Uova fresche", "Pepe nero", "Pizzico di sale"],
+        cook: "Immergi le uova in acqua già bollente e cuoci 7 minuti per il tuorlo morbido o 9-10 minuti per sode. Raffredda subito in acqua fredda per sgusciarle facilmente." },
+      { id: "avena", name: "Fiocchi d'avena", kcal100: 389, p: 16.9, c: 66.3, g: 6.9,
+        ing: ["Fiocchi d'avena", "Acqua o bevanda vegetale", "Cannella"],
+        cook: "Unisci avena e liquido in un pentolino (o ciotola microonde). Cuoci a fuoco dolce mescolando per 3-5 minuti finché diventa cremosa; aggiungi cannella a fine cottura." }
+    ];
+
+    const THRESHOLDS = {
+      "Curl bicipiti con manubri": [
+        { min: 18, label: "Platino" },
+        { min: 14, label: "Oro" },
+        { min: 10, label: "Argento" },
+        { min: 6, label: "Rame" },
+        { min: 0, label: "Bronzo" }
+      ],
+      "Panca piana": [
+        { min: 100, label: "Platino" },
+        { min: 80, label: "Oro" },
+        { min: 60, label: "Argento" },
+        { min: 40, label: "Rame" },
+        { min: 0, label: "Bronzo" }
+      ],
+      "Lat machine": [
+        { min: 85, label: "Platino" },
+        { min: 70, label: "Oro" },
+        { min: 55, label: "Argento" },
+        { min: 35, label: "Rame" },
+        { min: 0, label: "Bronzo" }
+      ],
+      "Squat": [
+        { min: 120, label: "Platino" },
+        { min: 95, label: "Oro" },
+        { min: 75, label: "Argento" },
+        { min: 50, label: "Rame" },
+        { min: 0, label: "Bronzo" }
+      ]
+    };
+
+    const state = JSON.parse(localStorage.getItem("gymai_v2") || "null") || {
+      totalKcal: 0,
+      selectedFoodId: "riso",
+      records: {
+        "Curl bicipiti con manubri": 4,
+        "Panca piana": 40,
+        "Lat machine": 35,
+        "Squat": 50
+      }
+    };
+
+    function saveState() {
+      localStorage.setItem("gymai_v2", JSON.stringify(state));
+      document.getElementById("totalKcalBadge").textContent = `Oggi: ${Math.round(state.totalKcal)} kcal`;
+    }
+
+    function getRank(exercise, kg) {
+      const list = THRESHOLDS[exercise] || THRESHOLDS["Curl bicipiti con manubri"];
+      return (list.find(t => kg >= t.min) || { label: "Bronzo" }).label;
+    }
+
+    function renderFoods() {
+      const wrap = document.getElementById("foodList");
+      wrap.innerHTML = "";
+      FOODS.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "food-btn" + (f.id === state.selectedFoodId ? " selected" : "");
+        btn.innerHTML = `<span><strong>${f.name}</strong></span><span class="muted">${f.kcal100} kcal/100g</span>`;
+        btn.onclick = () => { state.selectedFoodId = f.id; renderFoods(); calcFood(); saveState(); };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function calcFood() {
+      const food = FOODS.find(f => f.id === state.selectedFoodId) || FOODS[0];
+      const grams = Math.max(0, Number(document.getElementById("gramsInput").value || 0));
+      const factor = grams / 100;
+      const kcal = food.kcal100 * factor;
+      document.getElementById("calcKcal").textContent = `${Math.round(kcal)} kcal`;
+      document.getElementById("calcMacros").textContent =
+        `P: ${(food.p * factor).toFixed(1)}g · C: ${(food.c * factor).toFixed(1)}g · G: ${(food.g * factor).toFixed(1)}g`;
+      document.getElementById("recipeIngredients").innerHTML = food.ing.map(i => `<li>${i}</li>`).join("");
+      document.getElementById("recipeCooking").textContent = food.cook;
+      return kcal;
+    }
+
+    function renderRanking() {
+      const ex = document.getElementById("exerciseSelect").value;
+      const kg = Number(document.getElementById("weightInput").value || 0);
+      const preview = document.getElementById("previewRank");
+      const r = getRank(ex, kg);
+      preview.textContent = r;
+      preview.className = `rank-pill rank-${r}`;
+
+      const list = document.getElementById("rankingList");
+      list.innerHTML = "";
+      Object.entries(state.records).forEach(([name, weight]) => {
+        const rank = getRank(name, weight);
+        const row = document.createElement("div");
+        row.className = "rank-row";
+        row.innerHTML = `<div><strong>${name}</strong><div class="muted">Record: ${weight} kg</div></div><span class="rank-pill rank-${rank}">${rank}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+      };
+    });
+
+    document.getElementById("gramsInput").oninput = calcFood;
+    document.getElementById("addMealBtn").onclick = () => {
+      state.totalKcal += calcFood();
+      saveState();
+    };
+    document.getElementById("exerciseSelect").onchange = () => {
+      document.getElementById("weightInput").value = state.records[document.getElementById("exerciseSelect").value] || 0;
+      renderRanking();
+    };
+    document.getElementById("weightInput").oninput = renderRanking;
+    document.getElementById("saveRankBtn").onclick = () => {
+      const ex = document.getElementById("exerciseSelect").value;
+      const kg = Math.max(0, Number(document.getElementById("weightInput").value || 0));
+      state.records[ex] = kg;
+      saveState();
+      renderRanking();
+    };
+
+    renderFoods();
+    calcFood();
+    document.getElementById("weightInput").value = state.records[document.getElementById("exerciseSelect").value];
+    renderRanking();
+    saveState();
+  </script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
+</body>
+</html>
