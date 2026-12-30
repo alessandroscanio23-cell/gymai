@@ -1,0 +1,10 @@
+{
+  "name": "GymAI Coach",
+  "short_name": "GymAI",
+  "description": "Il tuo assistente personale per dieta e allenamento",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101010",
+  "theme_color": "#b6ff00"
+}
